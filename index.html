@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1st-MBBS NMC Attendance Tracker</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; padding: 12px; margin: 0; }
+    .wrap { max-width: 480px; width: 100%; }
+    .header { background: #1e293b; padding: 16px; border-radius: 14px; margin-bottom: 12px; border: 1px solid #334155; }
+    h2 { margin: 0 0 4px 0; font-size: 19px; color: #38bdf8; }
+    .sub { font-size: 12px; color: #94a3b8; }
+    .card { background: #1e293b; padding: 14px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #334155; }
+    .row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .title { font-weight: 700; font-size: 15px; }
+    .req { font-size: 11px; background: #334155; color: #cbd5e1; padding: 2px 8px; border-radius: 99px; }
+    .pct { font-size: 20px; font-weight: 800; }
+    .safe { color: #4ade80; }
+    .warn { color: #f87171; }
+    .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 3px; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; font-weight: 700; text-align: center; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button { padding: 9px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn-p { background: #16a34a; color: #fff; }
+    .btn-b { background: #dc2626; color: #fff; }
+    .verdict { margin-top: 9px; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: #0f172a; line-height: 1.4; }
+    .nmc-btn { width: 100%; background: #334155; color: #e2e8f0; margin-top: 6px; padding: 11px; }
+    .nmc-box { display: none; background: #1e293b; border: 1px solid #475569; padding: 12px; border-radius: 10px; margin-top: 8px; font-size: 12px; color: #cbd5e1; line-height: 1.5; }
+    .nmc-box a { color: #38bdf8; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h2>🩺 1st-MBBS NMC Attendance Tracker</h2>
+      <div class="sub">Auto-saves on your phone • Tap Chrome ⋮ → "Add to Home screen"</div>
+    </div>
+    <div id="cards"></div>
+    <button class="nmc-btn" onclick="toggleNMC()">📜 View Official NMC CBME Attendance Rule</button>
+    <div id="nmcBox" class="nmc-box">
+      <b>NMC CBME Guidelines (Circular No. D-11011/500/2024-AcademicCell):</b><br>
+      • <b>Theory:</b> Minimum <b>75%</b> mandatory in each subject.<br>
+      • <b>Practical / DH / Family Visits (FAP):</b> Minimum <b>80%</b> mandatory.<br>
+      • <b>AETCOM:</b> Minimum <b>75%</b> mandatory.<br>
+      • No cross-compensation between Theory & Practical. Falling short bars you from both regular & supplementary university exams.<br><br>
+      <a href="https://nmc.org.in" target="_blank">Verify Official PDF on NMC.org.in ↗</a>
+    </div>
+  </div>
+
+  <script>
+    const SUBJECTS = [
+      { id: "anat_th", name: "Anatomy — Theory", target: 75 },
+      { id: "anat_pr", name: "Anatomy — Practical / DH", target: 80 },
+      { id: "phys_th", name: "Physiology — Theory", target: 75 },
+      { id: "phys_pr", name: "Physiology — Practical", target: 80 },
+      { id: "bioc_th", name: "Biochemistry — Theory", target: 75 },
+      { id: "bioc_pr", name: "Biochemistry — Practical", target: 80 },
+      { id: "fap", name: "Family Visits (FAP)", target: 80 },
+      { id: "aetcom", name: "AETCOM", target: 75 }
+    ];
+
+    let data = JSON.parse(localStorage.getItem("mbbs_att_v1") || "{}");
+
+    function save() {
+      localStorage.setItem("mbbs_att_v1", JSON.stringify(data));
+    }
+
+    function getStats(att, tot, target) {
+      if (tot <= 0) return { pct: 0, safe: true, msg: "Enter classes held or tap +1 Present / +1 Bunked." };
+      const pct = (att / tot) * 100;
+      const req = target / 100;
+      if (pct >= target) {
+        const canBunk = Math.floor((att / req) - tot);
+        return {
+          pct: pct.toFixed(1),
+          safe: true,
+          msg: canBunk > 0
+            ? `✅ Safe: You can bunk <b>${canBunk}</b> class${canBunk > 1 ? "es" : ""} in a row and stay ≥${target}%.`
+            : `⚠️ Borderline: Do <b>NOT</b> bunk the next class (1 bunk drops you below ${target}%).`
+        };
+      } else {
+        const mustAttend = Math.ceil((req * tot - att) / (1 - req));
+        return {
+          pct: pct.toFixed(1),
+          safe: false,
+          msg: `🚨 Short: Attend the next <b>${mustAttend}</b> class${mustAttend > 1 ? "es" : ""} straight to reach ${target}%.`
+        };
+      }
+    }
+
+    function updateVal(id, field, val) {
+      if (!data[id]) data[id] = { att: 0, tot: 0 };
+      let n = Math.max(0, parseInt(val) || 0);
+      data[id][field] = n;
+      if (data[id].att > data[id].tot) data[id].tot = data[id].att;
+      save();
+      render();
+    }
+
+    function quickLog(id, present) {
+      if (!data[id]) data[id] = { att: 0, tot: 0 };
+      data[id].tot += 1;
+      if (present) data[id].att += 1;
+      save();
+      render();
+    }
+
+    function render() {
+      document.getElementById("cards").innerHTML = SUBJECTS.map(s => {
+        const item = data[s.id] || { att: 0, tot: 0 };
+        const st = getStats(item.att, item.tot, s.target);
+        return `
+          <div class="card">
+            <div class="row-top">
+              <div>
+                <div class="title">${s.name}</div>
+                <span class="req">NMC Target: ${s.target}%</span>
+              </div>
+              <div class="pct ${st.safe ? 'safe' : 'warn'}">${item.tot > 0 ? st.pct + '%' : '--'}</div>
+            </div>
+            <div class="inputs">
+              <div>
+                <label>Attended</label>
+                <input type="number" min="0" value="${item.att}" onchange="updateVal('${s.id}','att',this.value)">
+              </div>
+              <div>
+                <label>Total Held</label>
+                <input type="number" min="0" value="${item.tot}" onchange="updateVal('${s.id}','tot',this.value)">
+              </div>
+            </div>
+            <div class="btns">
+              <button class="btn-p" onclick="quickLog('${s.id}', true)">+1 Present</button>
+              <button class="btn-b" onclick="quickLog('${s.id}', false)">+1 Bunked</button>
+            </div>
+            <div class="verdict">${st.msg}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function toggleNMC() {
+      const b = document.getElementById("nmcBox");
+      b.style.display = b.style.display === "block" ? "none" : "block";
+    }
+
+    fetch("https://counterapi.dev").catch(()=>{});
+    render();
+  </script>
+</body>
+</html>
