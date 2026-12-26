@@ -7,9 +7,14 @@
   <style>
     body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; padding: 12px; margin: 0; }
     .wrap { max-width: 480px; width: 100%; }
-    .header { background: #1e293b; padding: 16px; border-radius: 14px; margin-bottom: 12px; border: 1px solid #334155; }
+    .header { background: #1e293b; padding: 16px; border-radius: 14px; margin-bottom: 10px; border: 1px solid #334155; }
     h2 { margin: 0 0 4px 0; font-size: 19px; color: #38bdf8; }
     .sub { font-size: 12px; color: #94a3b8; }
+    .est-toggle { width: 100%; background: #0284c7; color: #fff; padding: 11px; border: none; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; margin-bottom: 10px; }
+    .est-box { display: none; background: #1e293b; border: 1px solid #0284c7; padding: 14px; border-radius: 12px; margin-bottom: 12px; }
+    .est-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .est-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid #334155; font-size: 12px; }
+    .est-row input { width: 54px; padding: 5px; font-size: 13px; }
     .card { background: #1e293b; padding: 14px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #334155; }
     .row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .title { font-weight: 700; font-size: 15px; }
@@ -36,7 +41,26 @@
       <h2>🩺 1st-MBBS NMC Attendance Tracker</h2>
       <div class="sub">Auto-saves on your phone • Tap Chrome ⋮ → "Add to Home screen"</div>
     </div>
+
+    <button class="est-toggle" onclick="toggleEst()">⚡ Don't know total classes? Quick-Estimate Here</button>
+    <div id="estBox" class="est-box">
+      <div class="est-grid">
+        <div>
+          <label>Classes Started On</label>
+          <input type="date" id="startDate" value="2026-10-20" style="font-size:13px;">
+        </div>
+        <div>
+          <label>Holiday / Exam Days</label>
+          <input type="number" id="holidayDays" value="7" min="0">
+        </div>
+      </div>
+      <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Enter rough <b>Classes/Week</b> & <b>Classes You Missed</b>:</div>
+      <div id="estRows"></div>
+      <button class="btn-p" style="width:100%; margin-top:10px; padding:11px;" onclick="applyEstimate()">✅ Calculate & Auto-Fill All Cards</button>
+    </div>
+
     <div id="cards"></div>
+
     <button class="nmc-btn" onclick="toggleNMC()">📜 View Official NMC CBME Attendance Rule</button>
     <div id="nmcBox" class="nmc-box">
       <b>NMC CBME Guidelines (Circular No. D-11011/500/2024-AcademicCell):</b><br>
@@ -49,25 +73,62 @@
   </div>
 
   <script>
+    const API = "https://api." + "counterapi.dev/v1/pmc-parbhani-mbbs/";
     const SUBJECTS = [
-      { id: "anat_th", name: "Anatomy — Theory", target: 75 },
-      { id: "anat_pr", name: "Anatomy — Practical / DH", target: 80 },
-      { id: "phys_th", name: "Physiology — Theory", target: 75 },
-      { id: "phys_pr", name: "Physiology — Practical", target: 80 },
-      { id: "bioc_th", name: "Biochemistry — Theory", target: 75 },
-      { id: "bioc_pr", name: "Biochemistry — Practical", target: 80 },
-      { id: "fap", name: "Family Visits (FAP)", target: 80 },
-      { id: "aetcom", name: "AETCOM", target: 75 }
+      { id: "anat_th", name: "Anatomy — Theory", target: 75, defWk: 4 },
+      { id: "anat_pr", name: "Anatomy — Practical / DH", target: 80, defWk: 5 },
+      { id: "phys_th", name: "Physiology — Theory", target: 75, defWk: 4 },
+      { id: "phys_pr", name: "Physiology — Practical", target: 80, defWk: 3 },
+      { id: "bioc_th", name: "Biochemistry — Theory", target: 75, defWk: 3 },
+      { id: "bioc_pr", name: "Biochemistry — Practical", target: 80, defWk: 2 },
+      { id: "fap", name: "Family Visits (FAP)", target: 80, defWk: 1 },
+      { id: "aetcom", name: "AETCOM", target: 75, defWk: 1 }
     ];
 
     let data = JSON.parse(localStorage.getItem("mbbs_att_v1") || "{}");
+
+    function trackUse() {
+      let u = parseInt(localStorage.getItem("mbbs_uses") || "0") + 1;
+      localStorage.setItem("mbbs_uses", u);
+      fetch(API + "active-actions/up").catch(() => {});
+    }
 
     function save() {
       localStorage.setItem("mbbs_att_v1", JSON.stringify(data));
     }
 
+    function renderEstRows() {
+      document.getElementById("estRows").innerHTML = SUBJECTS.map(s => `
+        <div class="est-row">
+          <span style="flex:1;">${s.name}</span>
+          <div><span style="color:#94a3b8;font-size:10px;">/wk</span> <input type="number" id="wk_${s.id}" value="${s.defWk}" min="0"></div>
+          <div><span style="color:#f87171;font-size:10px;">Missed</span> <input type="number" id="ms_${s.id}" value="0" min="0"></div>
+        </div>
+      `).join("");
+    }
+
+    function applyEstimate() {
+      const start = new Date(document.getElementById("startDate").value);
+      const today = new Date();
+      const hol = Math.max(0, parseInt(document.getElementById("holidayDays").value) || 0);
+      const rawDays = Math.max(1, Math.floor((today - start) / 86400000) - hol);
+      const weeks = rawDays / 7;
+
+      SUBJECTS.forEach(s => {
+        const perWk = Math.max(0, parseFloat(document.getElementById("wk_" + s.id).value) || 0);
+        const missed = Math.max(0, parseInt(document.getElementById("ms_" + s.id).value) || 0);
+        const tot = Math.max(missed, Math.round(weeks * perWk));
+        const att = Math.max(0, tot - missed);
+        data[s.id] = { att, tot };
+      });
+      trackUse();
+      save();
+      render();
+      document.getElementById("estBox").style.display = "none";
+    }
+
     function getStats(att, tot, target) {
-      if (tot <= 0) return { pct: 0, safe: true, msg: "Enter classes held or tap +1 Present / +1 Bunked." };
+      if (tot <= 0) return { pct: 0, safe: true, msg: "Tap Quick-Estimate above or enter classes manually." };
       const pct = (att / tot) * 100;
       const req = target / 100;
       if (pct >= target) {
@@ -94,6 +155,7 @@
       let n = Math.max(0, parseInt(val) || 0);
       data[id][field] = n;
       if (data[id].att > data[id].tot) data[id].tot = data[id].att;
+      trackUse();
       save();
       render();
     }
@@ -102,6 +164,7 @@
       if (!data[id]) data[id] = { att: 0, tot: 0 };
       data[id].tot += 1;
       if (present) data[id].att += 1;
+      trackUse();
       save();
       render();
     }
@@ -138,13 +201,17 @@
       }).join("");
     }
 
-    function toggleNMC() {
-      const b = document.getElementById("nmcBox");
-      b.style.display = b.style.display === "block" ? "none" : "block";
-    }
-
-    fetch("https://counterapi.dev").catch(()=>{});
-    render();
-  </script>
+    function toggleEst() {
+const b = document.getElementById("estBox");
+b.style.display = b.style.display === "block" ? "none" : "block";
+}
+function toggleNMC() {
+const b = document.getElementById("nmcBox");
+b.style.display = b.style.display === "block" ? "none" : "block";
+}
+fetch(API + "attendance-opens/up").catch(() => {});
+renderEstRows();
+render();
+      </script>
 </body>
 </html>
