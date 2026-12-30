@@ -5,16 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>1st-MBBS NMC Attendance Tracker</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; padding: 12px; margin: 0; }
-    .wrap { max-width: 480px; width: 100%; }
-    .header { background: #1e293b; padding: 16px; border-radius: 14px; margin-bottom: 10px; border: 1px solid #334155; }
-    h2 { margin: 0 0 4px 0; font-size: 19px; color: #38bdf8; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; padding: 10px; margin: 0; }
+    .wrap { max-width: 580px; width: 100%; }
+    .header { background: #1e293b; padding: 14px; border-radius: 14px; margin-bottom: 10px; border: 1px solid #334155; }
+    h2 { margin: 0 0 4px 0; font-size: 18px; color: #38bdf8; }
     .sub { font-size: 12px; color: #94a3b8; }
     .est-toggle { width: 100%; background: #0284c7; color: #fff; padding: 11px; border: none; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; margin-bottom: 10px; }
-    .est-box { display: none; background: #1e293b; border: 1px solid #0284c7; padding: 14px; border-radius: 12px; margin-bottom: 12px; }
+    .est-box { display: none; background: #1e293b; border: 1px solid #0284c7; padding: 12px; border-radius: 12px; margin-bottom: 12px; }
     .est-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .est-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid #334155; font-size: 12px; }
-    .est-row input { width: 54px; padding: 5px; font-size: 13px; }
+    .wk-bar { display: flex; gap: 6px; align-items: center; background: #0f172a; padding: 8px; border-radius: 8px; border: 1px solid #334155; margin-bottom: 8px; }
+    .tbl-wrap { overflow-x: auto; border: 1px solid #334155; border-radius: 8px; margin-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; text-align: center; }
+    th { background: #0f172a; color: #38bdf8; padding: 6px 3px; border-bottom: 1px solid #334155; }
+    th.day-hdr { cursor: pointer; user-select: none; }
+    th.day-absent { background: #7f1d1d !important; color: #fecaca !important; }
+    td { padding: 4px 3px; border-bottom: 1px solid #334155; border-right: 1px solid #334155; vertical-align: middle; }
+    td:first-child { font-weight: 700; color: #cbd5e1; background: #0f172a; white-space: nowrap; padding: 6px; }
+    td.cell-bunked { background: #450a0a; }
+    .cell-box { display: flex; align-items: center; gap: 2px; }
+    select { width: 100%; min-width: 68px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 5px; padding: 4px 2px; font-size: 11px; font-weight: 600; }
+    .bunk-pill { padding: 4px 6px; border-radius: 5px; font-size: 10px; font-weight: 800; background: #1e293b; color: #94a3b8; border: 1px solid #475569; cursor: pointer; }
+    .bunk-pill.active { background: #dc2626; color: #fff; border-color: #f87171; }
+    .miss-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .miss-item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 6px 8px; border-radius: 7px; font-size: 11px; border: 1px solid #334155; }
+    .miss-item input { width: 46px; padding: 4px; font-size: 13px; }
     .card { background: #1e293b; padding: 14px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #334155; }
     .row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .title { font-weight: 700; font-size: 15px; }
@@ -29,10 +43,10 @@
     button { padding: 9px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
     .btn-p { background: #16a34a; color: #fff; }
     .btn-b { background: #dc2626; color: #fff; }
+    .btn-sm { padding: 6px 8px; font-size: 11px; background: #334155; color: #e2e8f0; white-space: nowrap; }
     .verdict { margin-top: 9px; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: #0f172a; line-height: 1.4; }
     .nmc-btn { width: 100%; background: #334155; color: #e2e8f0; margin-top: 6px; padding: 11px; }
     .nmc-box { display: none; background: #1e293b; border: 1px solid #475569; padding: 12px; border-radius: 10px; margin-top: 8px; font-size: 12px; color: #cbd5e1; line-height: 1.5; }
-    .nmc-box a { color: #38bdf8; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -42,21 +56,42 @@
       <div class="sub">Auto-saves on your phone • Tap Chrome ⋮ → "Add to Home screen"</div>
     </div>
 
-    <button class="est-toggle" onclick="toggleEst()">⚡ Don't know total classes? Quick-Estimate Here</button>
+    <button class="est-toggle" onclick="toggleEst()">📅 Weekly Timetable & Bunk Marker Table</button>
     <div id="estBox" class="est-box">
       <div class="est-grid">
         <div>
           <label>Classes Started On</label>
-          <input type="date" id="startDate" value="2026-10-20" style="font-size:13px;">
+          <input type="date" id="startDate" value="2026-10-20" style="font-size:13px;" onchange="rebuildWeekList()">
         </div>
         <div>
-          <label>Holiday / Exam Days</label>
-          <input type="number" id="holidayDays" value="7" min="0">
+          <label>College Holiday Days</label>
+          <input type="number" id="holidayDays" value="6" min="0">
         </div>
       </div>
-      <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">Enter rough <b>Classes/Week</b> & <b>Classes You Missed</b>:</div>
-      <div id="estRows"></div>
-      <button class="btn-p" style="width:100%; margin-top:10px; padding:11px;" onclick="applyEstimate()">✅ Calculate & Auto-Fill All Cards</button>
+
+      <div class="wk-bar">
+        <span style="font-size:11px; color:#38bdf8; font-weight:700;">View:</span>
+        <select id="weekSelect" style="flex:1; font-size:12px;" onchange="loadSelectedWeek()"></select>
+        <button class="btn-sm" onclick="resetWeekToDefault()">Reset</button>
+      </div>
+
+      <div id="hintBar" style="font-size:11px; color:#94a3b8; margin-bottom:6px; line-height:1.4;">
+        Set your master schedule below. Switch to <b>Week 1..11</b> above to tap a <b>Day header (Mon–Sat)</b> for full-day absence or tap <b>P/B</b> inside any box for a single-lecture bunk!
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr id="ttHead"></tr>
+          </thead>
+          <tbody id="ttBody"></tbody>
+        </table>
+      </div>
+
+      <div style="font-size:11px; color:#94a3b8; margin-bottom:5px;">+ Any extra missed classes not marked in the table above:</div>
+      <div id="missGrid" class="miss-grid"></div>
+
+      <button class="btn-p" style="width:100%; padding:11px;" onclick="applyTimetable()">✅ Calculate All Weeks & Auto-Fill Cards</button>
     </div>
 
     <div id="cards"></div>
@@ -67,68 +102,243 @@
       • <b>Theory:</b> Minimum <b>75%</b> mandatory in each subject.<br>
       • <b>Practical / DH / Family Visits (FAP):</b> Minimum <b>80%</b> mandatory.<br>
       • <b>AETCOM:</b> Minimum <b>75%</b> mandatory.<br>
-      • No cross-compensation between Theory & Practical. Falling short bars you from both regular & supplementary university exams.<br><br>
-      <a href="https://nmc.org.in" target="_blank">Verify Official PDF on NMC.org.in ↗</a>
+      • No cross-compensation between Theory & Practical.
     </div>
   </div>
-
   <script>
-    const API = "https://api." + "counterapi.dev/v1/pmc-parbhani-mbbs/";
     const SUBJECTS = [
-      { id: "anat_th", name: "Anatomy — Theory", target: 75, defWk: 4 },
-      { id: "anat_pr", name: "Anatomy — Practical / DH", target: 80, defWk: 5 },
-      { id: "phys_th", name: "Physiology — Theory", target: 75, defWk: 4 },
-      { id: "phys_pr", name: "Physiology — Practical", target: 80, defWk: 3 },
-      { id: "bioc_th", name: "Biochemistry — Theory", target: 75, defWk: 3 },
-      { id: "bioc_pr", name: "Biochemistry — Practical", target: 80, defWk: 2 },
-      { id: "fap", name: "Family Visits (FAP)", target: 80, defWk: 1 },
-      { id: "aetcom", name: "AETCOM", target: 75, defWk: 1 }
+      { id: "anat_th", short: "Anat Th", name: "Anatomy — Theory", target: 75 },
+      { id: "anat_pr", short: "Anat DH/Pr", name: "Anatomy — Practical / DH", target: 80 },
+      { id: "phys_th", short: "Phys Th", name: "Physiology — Theory", target: 75 },
+      { id: "phys_pr", short: "Phys Pr", name: "Physiology — Practical", target: 80 },
+      { id: "bioc_th", short: "Bioc Th", name: "Biochemistry — Theory", target: 75 },
+      { id: "bioc_pr", short: "Bioc Pr", name: "Biochemistry — Practical", target: 80 },
+      { id: "fap", short: "FAP Visit", name: "Family Visits (FAP)", target: 80 },
+      { id: "aetcom", short: "AETCOM", name: "AETCOM", target: 75 }
+    ];
+
+    const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const SLOTS = [
+      { label: "9–10 AM", def: ["anat_th", "phys_th", "bioc_th", "anat_th", "phys_th", "bioc_th"] },
+      { label: "10–11 AM", def: ["phys_th", "bioc_th", "anat_th", "phys_th", "bioc_th", "anat_th"] },
+      { label: "11–1 PM", def: ["anat_pr", "anat_pr", "anat_pr", "anat_pr", "anat_pr", "fap"] },
+      { label: "2–4 PM", def: ["phys_pr", "bioc_pr", "phys_pr", "bioc_pr", "aetcom", "none"] },
+      { label: "4–5 PM", def: ["none", "none", "none", "none", "none", "none"] }
     ];
 
     let data = JSON.parse(localStorage.getItem("mbbs_att_v1") || "{}");
-
-    function trackUse() {
-      let u = parseInt(localStorage.getItem("mbbs_uses") || "0") + 1;
-      localStorage.setItem("mbbs_uses", u);
-      fetch(API + "active-actions/up").catch(() => {});
-    }
+    let ttStore = JSON.parse(localStorage.getItem("mbbs_tt_weeks_v2") || "{}");
+    let bunkStore = JSON.parse(localStorage.getItem("mbbs_bunk_weeks_v2") || "{}");
 
     function save() {
       localStorage.setItem("mbbs_att_v1", JSON.stringify(data));
     }
 
-    function renderEstRows() {
-      document.getElementById("estRows").innerHTML = SUBJECTS.map(s => `
-        <div class="est-row">
-          <span style="flex:1;">${s.name}</span>
-          <div><span style="color:#94a3b8;font-size:10px;">/wk</span> <input type="number" id="wk_${s.id}" value="${s.defWk}" min="0"></div>
-          <div><span style="color:#f87171;font-size:10px;">Missed</span> <input type="number" id="ms_${s.id}" value="0" min="0"></div>
-        </div>
-      `).join("");
+    function saveStores() {
+      localStorage.setItem("mbbs_tt_weeks_v2", JSON.stringify(ttStore));
+      localStorage.setItem("mbbs_bunk_weeks_v2", JSON.stringify(bunkStore));
     }
 
-    function applyEstimate() {
-      const start = new Date(document.getElementById("startDate").value);
+    function getDefaultGrid() {
+      return ttStore["default"] || SLOTS.map(s => [...s.def]);
+    }
+
+    function getWeekCount() {
+      const start = new Date(document.getElementById("startDate").value + "T00:00:00");
+      const today = new Date();
+      const days = Math.max(7, Math.floor((today - start) / 86400000) + 1);
+      return Math.min(52, Math.ceil(days / 7));
+    }
+
+    function rebuildWeekList() {
+      const sel = document.getElementById("weekSelect");
+      const prev = sel.value || "default";
+      const wks = getWeekCount();
+      let html = `<option value="default">★ Default Weekly Timetable (Master Schedule)</option>`;
+      for (let w = 1; w <= wks; w++) {
+        const key = "w_" + w;
+        const hasBunks = bunkStore[key] && Object.values(bunkStore[key]).some(v => v);
+        const tag = (ttStore[key] || hasBunks) ? " • Edited" : "";
+        html += `<option value="${key}">Week ${w}${tag}</option>`;
+      }
+      sel.innerHTML = html;
+      sel.value = prev;
+      loadSelectedWeek();
+    }
+
+    function loadSelectedWeek() {
+      const key = document.getElementById("weekSelect").value || "default";
+      const isDef = key === "default";
+      const grid = ttStore[key] || getDefaultGrid();
+      const bunks = bunkStore[key] || {};
+
+      const head = document.getElementById("ttHead");
+      let hHtml = `<th>Time</th>`;
+      for (let d = 0; d < 6; d++) {
+        let allBunked = !isDef;
+        for (let r = 0; r < SLOTS.length; r++) {
+          if (grid[r][d] !== "none" && !bunks[r + "_" + d]) allBunked = false;
+        }
+        const cls = allBunked ? "day-hdr day-absent" : "day-hdr";
+        const sub = isDef ? "" : `<br><span style="font-size:9px;font-weight:400;">${allBunked ? "ABSENT" : "Tap Day"}</span>`;
+        hHtml += `<th class="${cls}" onclick="toggleDayAbsent(${d})">${DAYS[d]}${sub}</th>`;
+      }
+      head.innerHTML = hHtml;
+
+      for (let r = 0; r < SLOTS.length; r++) {
+        for (let d = 0; d < 6; d++) {
+          const sel = document.getElementById("c_" + r + "_" + d);
+          sel.value = grid[r][d];
+          const pill = document.getElementById("b_" + r + "_" + d);
+          const td = document.getElementById("td_" + r + "_" + d);
+          if (isDef || grid[r][d] === "none") {
+            pill.style.display = "none";
+            td.classList.remove("cell-bunked");
+          } else {
+            pill.style.display = "inline-block";
+            const isB = !!bunks[r + "_" + d];
+            pill.textContent = isB ? "B" : "P";
+            pill.className = isB ? "bunk-pill active" : "bunk-pill";
+            td.className = isB ? "cell-bunked" : "";
+          }
+        }
+      }
+    }
+
+    function toggleDayAbsent(d) {
+      const key = document.getElementById("weekSelect").value || "default";
+      if (key === "default") {
+        alert("Switch the 'View' dropdown above to Week 1, Week 2, etc. to mark full days or lectures absent!");
+        return;
+      }
+      const grid = ttStore[key] || getDefaultGrid();
+      if (!bunkStore[key]) bunkStore[key] = {};
+      let currentlyAll = true;
+      for (let r = 0; r < SLOTS.length; r++) {
+        if (grid[r][d] !== "none" && !bunkStore[key][r + "_" + d]) currentlyAll = false;
+      }
+      for (let r = 0; r < SLOTS.length; r++) {
+        if (grid[r][d] !== "none") {
+          bunkStore[key][r + "_" + d] = !currentlyAll;
+        }
+      }
+      saveStores();
+      rebuildWeekList();
+    }
+
+    function toggleCellBunk(r, d) {
+      const key = document.getElementById("weekSelect").value || "default";
+      if (key === "default") return;
+      if (!bunkStore[key]) bunkStore[key] = {};
+      const k = r + "_" + d;
+      bunkStore[key][k] = !bunkStore[key][k];
+      saveStores();
+      rebuildWeekList();
+    }
+
+    function onCellChange() {
+      const key = document.getElementById("weekSelect").value || "default";
+      const grid = [];
+      for (let r = 0; r < SLOTS.length; r++) {
+        const row = [];
+        for (let d = 0; d < 6; d++) {
+          row.push(document.getElementById("c_" + r + "_" + d).value);
+        }
+        grid.push(row);
+      }
+      ttStore[key] = grid;
+      saveStores();
+      rebuildWeekList();
+    }
+
+    function resetWeekToDefault() {
+      const key = document.getElementById("weekSelect").value;
+      if (key === "default") delete ttStore["default"];
+      else {
+        delete ttStore[key];
+        delete bunkStore[key];
+      }
+      saveStores();
+      rebuildWeekList();
+    }
+
+    function buildUI() {
+      const opts = `<option value="none">— Free —</option>` +
+        SUBJECTS.map(s => `<option value="${s.id}">${s.short}</option>`).join("");
+
+      const tbody = document.getElementById("ttBody");
+      SLOTS.forEach((slot, r) => {
+        const tr = document.createElement("tr");
+        let rowHtml = `<td>${slot.label}</td>`;
+        for (let d = 0; d < 6; d++) {
+          rowHtml += `<td id="td_${r}_${d}"><div class="cell-box"><select id="c_${r}_${d}" onchange="onCellChange()">${opts}</select><span id="b_${r}_${d}" class="bunk-pill" onclick="toggleCellBunk(${r},${d})">P</span></div></td>`;
+        }
+        tr.innerHTML = rowHtml;
+        tbody.appendChild(tr);
+      });
+
+      const mGrid = document.getElementById("missGrid");
+      SUBJECTS.forEach(s => {
+        const div = document.createElement("div");
+        div.className = "miss-item";
+        div.innerHTML = `<span>${s.short}</span><input type="number" id="ms_${s.id}" value="0" min="0">`;
+        mGrid.appendChild(div);
+      });
+
+      rebuildWeekList();
+    }
+
+    function applyTimetable() {
+      const start = new Date(document.getElementById("startDate").value + "T00:00:00");
       const today = new Date();
       const hol = Math.max(0, parseInt(document.getElementById("holidayDays").value) || 0);
-      const rawDays = Math.max(1, Math.floor((today - start) / 86400000) - hol);
-      const weeks = rawDays / 7;
+      const totals = {};
+      const tableBunks = {};
+      SUBJECTS.forEach(s => { totals[s.id] = 0; tableBunks[s.id] = 0; });
+
+      let cur = new Date(start);
+      let dayIndex = 0;
+      let totalCollegeDays = 0;
+
+      while (cur <= today) {
+        const jsDay = cur.getDay();
+        const wkNum = Math.floor(dayIndex / 7) + 1;
+        const wkKey = "w_" + wkNum;
+        const grid = ttStore[wkKey] || getDefaultGrid();
+        const bunks = bunkStore[wkKey] || {};
+
+        if (jsDay >= 1 && jsDay <= 6) {
+          totalCollegeDays += 1;
+          const col = jsDay - 1;
+          for (let r = 0; r < SLOTS.length; r++) {
+            const subj = grid[r][col];
+            if (subj !== "none" && totals[subj] !== undefined) {
+              totals[subj] += 1;
+              if (bunks[r + "_" + col]) tableBunks[subj] += 1;
+            }
+          }
+        }
+        cur.setDate(cur.getDate() + 1);
+        dayIndex += 1;
+      }
+
+      const scale = totalCollegeDays > 0 ? Math.max(0, (totalCollegeDays - hol) / totalCollegeDays) : 1;
 
       SUBJECTS.forEach(s => {
-        const perWk = Math.max(0, parseFloat(document.getElementById("wk_" + s.id).value) || 0);
-        const missed = Math.max(0, parseInt(document.getElementById("ms_" + s.id).value) || 0);
-        const tot = Math.max(missed, Math.round(weeks * perWk));
-        const att = Math.max(0, tot - missed);
+        const extraMissed = Math.max(0, parseInt(document.getElementById("ms_" + s.id).value) || 0);
+        const totalMissed = tableBunks[s.id] + extraMissed;
+        const tot = Math.max(totalMissed, Math.round(totals[s.id] * scale));
+        const att = Math.max(0, tot - totalMissed);
         data[s.id] = { att, tot };
       });
-      trackUse();
+
       save();
       render();
       document.getElementById("estBox").style.display = "none";
     }
 
     function getStats(att, tot, target) {
-      if (tot <= 0) return { pct: 0, safe: true, msg: "Tap Quick-Estimate above or enter classes manually." };
+      if (tot <= 0) return { pct: 0, safe: true, msg: "Tap Weekly Timetable & Bunk Marker above to calculate." };
       const pct = (att / tot) * 100;
       const req = target / 100;
       if (pct >= target) {
@@ -145,73 +355,73 @@
         return {
           pct: pct.toFixed(1),
           safe: false,
-          msg: `🚨 Short: Attend the next <b>${mustAttend}</b> class${mustAttend > 1 ? "es" : ""} straight to reach ${target}%.`
-        };
-      }
-    }
+       msg: `🚨 Short: Attend the next <b>${mustAttend}</b> class${mustAttend > 1 ? "es" : ""} straight to reach ${target}%.`
+     };
+   }
+ }
 
-    function updateVal(id, field, val) {
-      if (!data[id]) data[id] = { att: 0, tot: 0 };
-      let n = Math.max(0, parseInt(val) || 0);
-      data[id][field] = n;
-      if (data[id].att > data[id].tot) data[id].tot = data[id].att;
-      trackUse();
-      save();
-      render();
-    }
+ function updateVal(id, field, val) {
+   if (!data[id]) data[id] = { att: 0, tot: 0 };
+   let n = Math.max(0, parseInt(val) || 0);
+   data[id][field] = n;
+   if (data[id].att > data[id].tot) data[id].tot = data[id].att;
+   save();
+   render();
+ }
 
-    function quickLog(id, present) {
-      if (!data[id]) data[id] = { att: 0, tot: 0 };
-      data[id].tot += 1;
-      if (present) data[id].att += 1;
-      trackUse();
-      save();
-      render();
-    }
+ function quickLog(id, present) {
+   if (!data[id]) data[id] = { att: 0, tot: 0 };
+   data[id].tot += 1;
+   if (present) data[id].att += 1;
+   save();
+   render();
+ }
 
-    function render() {
-      document.getElementById("cards").innerHTML = SUBJECTS.map(s => {
-        const item = data[s.id] || { att: 0, tot: 0 };
-        const st = getStats(item.att, item.tot, s.target);
-        return `
-          <div class="card">
-            <div class="row-top">
-              <div>
-                <div class="title">${s.name}</div>
-                <span class="req">NMC Target: ${s.target}%</span>
-              </div>
-              <div class="pct ${st.safe ? 'safe' : 'warn'}">${item.tot > 0 ? st.pct + '%' : '--'}</div>
-            </div>
-            <div class="inputs">
-              <div>
-                <label>Attended</label>
-                <input type="number" min="0" value="${item.att}" onchange="updateVal('${s.id}','att',this.value)">
-              </div>
-              <div>
-                <label>Total Held</label>
-                <input type="number" min="0" value="${item.tot}" onchange="updateVal('${s.id}','tot',this.value)">
-              </div>
-            </div>
-            <div class="btns">
-              <button class="btn-p" onclick="quickLog('${s.id}', true)">+1 Present</button>
-              <button class="btn-b" onclick="quickLog('${s.id}', false)">+1 Bunked</button>
-            </div>
-            <div class="verdict">${st.msg}</div>
-          </div>`;
-      }).join("");
-    }
+ function render() {
+   const container = document.getElementById("cards");
+   container.innerHTML = "";
+   SUBJECTS.forEach(s => {
+     const item = data[s.id] || { att: 0, tot: 0 };
+     const st = getStats(item.att, item.tot, s.target);
+     const card = document.createElement("div");
+     card.className = "card";
 
-    function toggleEst() {
-const b = document.getElementById("estBox");
-b.style.display = b.style.display === "block" ? "none" : "block";
-}
-function toggleNMC() {
-const b = document.getElementById("nmcBox");
-b.style.display = b.style.display === "block" ? "none" : "block";
-}
-fetch(API + "attendance-opens/up").catch(() => {});
-renderEstRows();
-render();
-      </script>
+     const top = document.createElement("div");
+     top.className = "row-top";
+     top.innerHTML = `<div><div class="title">${s.name}</div><span class="req">NMC Target: ${s.target}%</span></div><div class="pct ${st.safe ? 'safe' : 'warn'}">${item.tot > 0 ? st.pct + '%' : '--'}</div>`;
+
+     const inp = document.createElement("div");
+     inp.className = "inputs";
+     inp.innerHTML = `<div><label>Attended</label><input type="number" min="0" value="${item.att}" onchange="updateVal('${s.id}','att',this.value)"></div><div><label>Total Held</label><input type="number" min="0" value="${item.tot}" onchange="updateVal('${s.id}','tot',this.value)"></div>`;
+
+     const btns = document.createElement("div");
+     btns.className = "btns";
+     btns.innerHTML = `<button class="btn-p" onclick="quickLog('${s.id}', true)">+1 Present</button><button class="btn-b" onclick="quickLog('${s.id}', false)">+1 Bunked</button>`;
+
+     const verd = document.createElement("div");
+     verd.className = "verdict";
+     verd.innerHTML = st.msg;
+
+     card.appendChild(top);
+     card.appendChild(inp);
+     card.appendChild(btns);
+     card.appendChild(verd);
+     container.appendChild(card);
+   });
+ }
+
+ function toggleEst() {
+   const b = document.getElementById("estBox");
+   b.style.display = b.style.display === "block" ? "none" : "block";
+ }
+
+ function toggleNMC() {
+   const b = document.getElementById("nmcBox");
+   b.style.display = b.style.display === "block" ? "none" : "block";
+ }
+
+ buildUI();
+ render();
+  </script>
 </body>
 </html>
