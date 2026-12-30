@@ -76,9 +76,13 @@
 
     <div id="pageSetup" class="page">
       <div class="est-box">
-        <div class="sec-title">1. Your Subjects & Min % Required</div>
+        <div class="sec-title">1. Subjects / Practicals & Min % Required</div>
         <div id="subjList"></div>
         <button class="btn-sm" style="width:100%; margin-bottom:10px;" onclick="addSubject()">+ Add Subject</button>
+                <div style="font-size:11px; color:#94a3b8; background:#0f172a; padding:7px 9px; border-radius:7px; border:1px solid #334155; margin-bottom:10px; line-height:1.4;">
+          ℹ️ Check your university's official attendance rule (e.g., <b>MBBS (NMC CBME):</b> 75% Theory & 80% Practical/Clinical — <a href="https://nmc.org.in" target="_blank" style="color:#38bdf8;">verify on NMC official portal</a>).
+        </div>
+
 
         <div class="sec-title">2. Semester Start & Holidays</div>
         <div class="est-grid">
@@ -123,11 +127,11 @@
     </div>
   </div>
   <script>
-    const DEFAULT_SUBJECTS = [
-      { id: "s1", name: "Subject 1 (Tap to edit)", target: 75 },
-      { id: "s2", name: "Subject 2 (Tap to edit)", target: 80 }
+       const DEFAULT_SUBJECTS = [
+      { id: "s1", name: "Anatomy — Theory", target: 75 },
+      { id: "s2", name: "Anatomy — Practical / DH", target: 80 }
     ];
-
+ 
     const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
     const savedTitle = localStorage.getItem("sb_title_v5");
