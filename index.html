@@ -401,7 +401,11 @@
 
       saveAll();
       renderCards();
-            if (!silent) goPage("cards");
+             if (!silent) {
+     if (window.goatcounter) window.goatcounter.count({ path: "calculated-timetable", title: "Clicked Calculate", event: true });
+     goPage("cards");
+   }
+
 
     }
 
