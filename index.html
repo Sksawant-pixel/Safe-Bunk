@@ -361,7 +361,8 @@
       rebuildWeekList();
     }
 
-    function applyTimetable() {
+       function applyTimetable(silent) {
+ 
       const start = new Date(document.getElementById("startDate").value + "T00:00:00");
       const today = new Date();
       const hol = Math.max(0, parseInt(document.getElementById("holidayDays").value) || 0);
@@ -400,7 +401,8 @@
 
       saveAll();
       renderCards();
-      goPage("cards");
+            if (!silent) goPage("cards");
+
     }
 
     function getStats(att, tot, target) {
@@ -457,9 +459,9 @@
             <div><label>Attended</label><input type="number" min="0" value="${item.att}" onchange="updateVal('${s.id}','att',this.value)"></div>
             <div><label>Total Held</label><input type="number" min="0" value="${item.tot}" onchange="updateVal('${s.id}','tot',this.value)"></div>
           </div>
-          <div class="btns">
-            <button class="btn-p" onclick="quickLog('${s.id}', true)">+1 Present</button>
-            <button class="btn-b" onclick="quickLog('${s.id}', false)">+1 Bunked</button>
+                    <div class="btns">
+            <button class="btn-b" onclick="updateVal('${s.id}','att', Math.max(0, ${item.att} - 1))">🚫 Bunked 1 Class</button>
+            <button class="btn-sm" onclick="quickLog('${s.id}', true)">+ Extra Class Held</button>
           </div>
           <div class="verdict">${st.msg}</div>
         `;
@@ -467,9 +469,14 @@
       });
     }
 
-    renderSubjectEditor();
+       renderSubjectEditor();
     buildTableRows();
-    renderCards();
+    if (ttStore["default"] && Object.values(ttStore["default"]).flat().some(v => v !== "none")) {
+      applyTimetable(true);
+    } else {
+      renderCards();
+    }
+ 
   </script>
 </body>
 </html>
